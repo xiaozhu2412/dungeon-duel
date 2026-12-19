@@ -1,0 +1,7 @@
+node_modules/
+.tools/
+.preview/
+.edgefx/
+*.log
+.env
+.DS_Store

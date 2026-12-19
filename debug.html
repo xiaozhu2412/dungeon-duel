@@ -1,0 +1,102 @@
+<meta charset="utf-8"><script src="arena.js"></script><script >function startGame({players,me},send){
+ const canvas=document.createElement('canvas'),c=canvas.getContext('2d')
+ canvas.style='position:fixed;inset:0;width:100%;height:100%;background:#090d18'
+ document.body.append(canvas)
+ const art=Array.from({length:4},(_,i)=>Array.from({length:i?6:7},(_,j)=>{
+  const img=new Image();img.src='s'+i+j+'.png';return img
+ }))
+ let target=structuredClone(players),id,last=performance.now(),cx=players[me].x,cy=players[me].y
+ const keys=new Set(), controller=new AbortController()
+ function input(e){
+  if(e.type==='blur')keys.clear()
+  else{
+   if(e.repeat)return
+   if(e.code==='Escape')return location.assign('/')
+   if(!/^Key[WASD]$/.test(e.code))return
+   e.preventDefault()
+   keys[e.type==='keydown'?'add':'delete'](e.code)
+  }
+  send({input:[keys.has('KeyD')-keys.has('KeyA'),keys.has('KeyS')-keys.has('KeyW')]})
+ }
+ for(const evt of ['keydown','keyup','blur'])window.addEventListener(evt,input,{signal:controller.signal})
+ document.activeElement.blur()
+ function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+ function glow(x,y,r,color){
+  const g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,color);g.addColorStop(1,'transparent')
+  rect(x-r,y-r,2*r,2*r,g)
+ }
+ function draw(t){
+  const dt=Math.min(.1,(t-last)/1000);last=t
+  const h=800,w=Math.round(h*innerWidth/innerHeight)
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;c.imageSmoothingEnabled=false}
+  players.forEach((p,i)=>{
+   for(const k of ['x','y'])p[k]+=(target[i][k]-p[k])*(1-Math.exp(-30*dt))
+   p.face=target[i].face;p.walk=target[i].walk
+  })
+  const p=players[me]
+  cx+=(p.x-cx)*(1-Math.exp(-10*dt));cy+=(p.y-cy)*(1-Math.exp(-10*dt))
+  const left=Math.round(Math.max(0,Math.min(2304-w,cx-w/2))),top=Math.round(Math.max(0,Math.min(1536-h,cy-h/2)))
+  c.save();c.translate(-left,-top)
+  rect(left,top,w,h,'#090d18')
+  for(let y=64;y<1472;y+=64)for(let x=64;x<2240;x+=64){
+   const n=Math.abs(Math.sin(x*33+y*17))
+   rect(x,y,62,62,['#414c64','#39455d','#445069'][Math.floor(n*2.99)])
+   rect(x,y,62,3,'#55617a');rect(x+6,y+56,49,4,'#323d55')
+   if(n>.74)rect(x+12,y+17,9,4,'#323d55')
+  }
+  c.strokeStyle='#c29762';c.lineWidth=5
+  for(const r of [90,105,140]){c.beginPath();c.arc(1152,768,r,0,7);c.stroke()}
+  c.save();c.translate(1152,768);c.rotate(Math.PI/4);c.strokeRect(-62,-62,124,124);c.restore()
+  for(const [x,y,a,b] of arena.walls){
+   rect(x,y,a,b+16,'#131929')
+   for(let j=y;j<y+b;j+=64)for(let i=x;i<x+a;i+=64){
+    rect(i,j,61,60,'#293146');rect(i,j,61,34,'#66718c');rect(i,j,61,5,'#939eb4')
+    rect(i+5,j+8,51,22,'#515e78');rect(i,j+36,61,5,'#414e68')
+    rect(i+30,j+36,3,25,'#151e33')
+   }
+  }
+  // Clip active light and other players to the first wall on each ray.
+  rect(left,top,w,h,'#060a1bbd')
+  c.save();c.beginPath()
+  for(let i=0;i<512;i++){
+   const a=i*Math.PI/256,dx=Math.cos(a),dy=Math.sin(a)
+   let r=0
+   while(r<550&&!arena.blocked(p.x+r*dx,p.y+r*dy))r+=6
+   c.lineTo(p.x+dx*r,p.y+dy*r)
+  }
+  c.closePath();c.clip()
+  c.globalCompositeOperation='lighter'
+  glow(p.x,p.y,600,'#485574')
+  c.globalCompositeOperation='source-over'
+  for(const [x,y] of arena.lights)glow(x,y+22,200+12*Math.sin(t/90+x),'#ffa343aa')
+  function sprite(v,i){
+   const set=art[(v.hero==='法师'?2:0)+Number(v.walk)]
+   const img=set[Math.floor(t/(v.walk?90:165))%set.length]
+   const x=Math.round(v.x),y=Math.round(v.y)
+   c.fillStyle='#090a1c99';c.beginPath();c.ellipse(x,y,28,9,0,0,7);c.fill()
+   c.save();c.translate(x,y);c.scale(v.face,1)
+   if(img.naturalWidth)c.drawImage(img,v.hero==='法师'?108:380,v.hero==='法师'?36:v.walk?340:332,260,260,-32,-65,65,65)
+   c.restore()
+   c.textAlign='center';c.font='bold 17px sans-serif';c.lineWidth=4;c.strokeStyle='#121728';c.strokeText(v.name,x,y-75)
+   c.fillStyle=i===me?'#ffe699':'#ff9480';c.fillText(v.name,x,y-75)
+  }
+  sprite(players[1-me],1-me);c.restore()
+  for(const [x,y] of arena.lights){
+   rect(x-5,y,10,20,'#6f4533');rect(x-8,y-10,16,17,'#f67f38');rect(x-4,y-14+Math.floor(Math.sin(t/100+x)*4),8,16,'#ffef92')
+  }
+  sprite(p,me);c.restore()
+  rect(16,16,312,46,'#101627eb');c.fillStyle='#ffe2ad';c.font='bold 18px sans-serif';c.textAlign='left'
+  c.fillText('地牢探索    WASD 移动    Esc 退出',32,46)
+  id=requestAnimationFrame(draw)
+ }
+ id=requestAnimationFrame(draw)
+ return {update(frame){target=frame},stop(){cancelAnimationFrame(id);controller.abort();canvas.remove()}}
+}
+</script><body><script>
+const players=['剑士','法师'].map((hero,i)=>({hero,name:hero,x:1060+i*184,y:800,face:i?1:-1}))
+window.onerror=(m,u,l)=>document.body.innerText=m+l;window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),80);startGame({players,me:0},()=>{})
+</script>
+
+
+

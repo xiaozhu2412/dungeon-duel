@@ -1,0 +1,8 @@
+<meta charset="utf-8"><script src="arena.js"></script><script src="game.js"></script><body><script>
+const players=['剑士','法师'].map((hero,i)=>({hero,mage:!!i,hp:i?90:120,shield:i?40:30,score:0,cd:[0,0,0,0],swing:5,cast:0,direction:0,name:hero,x:1060+i*94,y:800,face:i?1:-1}))
+window.onerror=m=>document.body.innerText=m;window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),80);startGame({players,me:0},()=>{})
+</script>
+
+
+
+

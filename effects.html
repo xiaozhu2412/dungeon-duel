@@ -1,0 +1,9 @@
+<meta charset="utf-8"><script src="arena.js"></script><script src="game.js"></script><body><script>
+const players=['剑士','法师'].map((hero,i)=>({hero,mage:!!i,hp:i?90:120,shield:i?40:30,score:0,cd:[0,0,0,0],spin:i?0:30,swing:0,cast:0,direction:0,name:hero,x:1060+i*360,y:800,face:i?1:-1}))
+window.onerror=m=>document.body.innerText=m;window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),80);const game=startGame({players,me:0},()=>{});setTimeout(()=>game.update({frame:[players[0],{...players[1],x:1250,cd:[0,120,0,0],cast:1,swing:7}],ticks:5300,fx:[{kind:"wave",x:1160,y:675,xs:18,ys:0,life:23},{kind:"ice",x:1160,y:880}]}),1820)
+</script>
+
+
+
+
+

@@ -1,0 +1,15 @@
+{
+  "name": "gamegame",
+  "version": "0.1.0",
+  "private": true,
+  "description": "地牢决斗 - 双人实时联机网页游戏",
+  "scripts": {
+    "start": "node server.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}
