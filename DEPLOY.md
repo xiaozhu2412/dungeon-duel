@@ -87,7 +87,7 @@ ssh -p 443 -R0:127.0.0.1:8793 free.pinggy.io
 git clone <你的仓库地址> gamegame && cd gamegame
 sudo docker build -t dungeon-duel .
 sudo docker run -d --name dungeon-duel --restart unless-stopped \
-  -p 127.0.0.1:8793:8793 dungeon-duel
+  -p 127.0.0.1:8793:80 dungeon-duel
 
 # 用 Caddy 反向代理并自动申请 HTTPS 证书
 sudo apt install -y caddy
