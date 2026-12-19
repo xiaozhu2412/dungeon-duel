@@ -20,7 +20,7 @@ for(const i of [0,1])for(const skill of [0,1,2,3]){
  const enemy=i?p:v
  if(i&&skill===1)assert(v.x<1100)
  else assert(enemy.shield<(i?30:40))
- if(i&&skill===2)assert(p.slow)
+ if(i&&skill===2)assert(p.frozen)
 }
 {
  const {p,v,run,cast}=setup()

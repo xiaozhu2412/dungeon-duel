@@ -1,9 +1,11 @@
 const http=require('node:http'), fs=require('node:fs'), crypto=require('node:crypto'), {WebSocketServer}=require('ws')
 const assets=new Set(require('./slimes.json').flat(1).flat(1).map(([name])=>name))
+assets.add('knight-down.png')
+assets.add('mage-down.png')
 const rooms=new Map()
 const server=http.createServer((req,res)=>{
  const file=req.url.split('?')[0].slice(1)||'index.html'
- if(!assets.has(file)&&!/^a(0_[0-4]|1_([0-9]|10|11)|2_[0-5]|3_[0-2]|4_[01])\.png$/.test(file)&&!/^s(0[0-6]|[1-3][0-5])\.png$/.test(file)&&!['floor.png','arena.js','game.js','index.html','lobby.js','2c2958c945ca5212549d72bd01ebbc64.jpg','7501c82d44b661aa013a32bb9a8cbe37.jpg'].includes(file)) return res.writeHead(404).end()
+ if(!assets.has(file)&&!/^a(0_[0-4]|1_([0-9]|10|11)|2_[0-5]|3_[0-2]|4_[01])\.png$/.test(file)&&!/^s(0[0-6]|[1-3][0-5])\.png$/.test(file)&&!['audio.js','floor.png','arena.js','game.js','index.html','lobby.js','2c2958c945ca5212549d72bd01ebbc64.jpg','7501c82d44b661aa013a32bb9a8cbe37.jpg'].includes(file)) return res.writeHead(404).end()
  res.setHeader('Content-Type',file.endsWith('png')?'image/png':file.endsWith('jpg')?'image/jpeg':file.endsWith('js')?'text/javascript':'text/html; charset=utf-8')
  fs.createReadStream(__dirname+'/'+file).pipe(res)
 })
@@ -24,7 +26,8 @@ function sync(r){
    const snapshot=r.fight.tick()
    r.end=!snapshot.ticks
    const msg=JSON.stringify(snapshot)
-   for(const s of r.members.keys())if(s.bufferedAmount<8192)s.send(msg)
+   for(const s of r.members.keys())if(r.end||s.bufferedAmount<8192)s.send(msg)
+   if(r.end)clearInterval(r.loop)
   },1000/30)
  }
  let me=0
@@ -48,7 +51,22 @@ sockets.on('connection',(s,req)=>{
    if(!r||r.members.size>=2){s.send(JSON.stringify({error:r?'房间已满':'房间已关闭'}));return s.close()}
    p={name:m.name.trim(),hero:'',ready:false}
    r.members.set(s,p)
-  }else if(r.loop){r.fight.control([...r.members.keys()].indexOf(s),m);if(Array.isArray(m.input)&&m.input.length===2&&m.input.every(v=>[-1,0,1].includes(v)))p.input=m.input;return}else if(['剑士','法师'].includes(m.hero)&&!p.ready)p.hero=m.hero
+  }else if(r.loop){
+   if(r.end){
+    if(typeof m.again!=='boolean')return
+    p.again=m.again
+    const votes=[...r.members.values()].map(v=>v.again)
+    if(votes.every(Boolean)){
+     for(const v of r.members.values())v.again=false
+     r.seconds=null;r.loop=null;r.end=false
+     sync(r)
+    }else for(const client of r.members.keys())client.send(JSON.stringify({votes}))
+    return
+   }
+   r.fight.control([...r.members.keys()].indexOf(s),m)
+   if(Array.isArray(m.input)&&m.input.length===2&&m.input.every(v=>[-1,0,1].includes(v)))p.input=m.input
+   return
+  }else if(['剑士','法师'].includes(m.hero)&&!p.ready)p.hero=m.hero
   else if(typeof m.ready==='boolean'&&p.hero)p.ready=m.ready
   sync(r)
  })

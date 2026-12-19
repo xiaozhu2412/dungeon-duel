@@ -21,6 +21,7 @@ function update(s){
  for(const o of s.props){
   if(o.hit)o.hit--
   if(o.dead===1){
+   s.sounds?.push(['break',o.x,o.y])
    if(Math.random()<(o.kind?.45:.65)){
     const pool=['生命','护盾','加速','狂暴']
     s.drops.push({x:o.x,y:o.y,kind:pool[Math.floor(Math.random()*pool.length)],life:600})

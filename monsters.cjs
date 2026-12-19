@@ -28,6 +28,8 @@ module.exports=function monsters(s,hurt,clear){
  s.mobs=nests.slice(0,4).map(([x,y],i)=>slime(x,y,i>>1))
  s.drops=[]
  function pickup(p,d){
+  s.sounds.push(['pickup',p.x,p.y])
+  s.visuals.push({kind:'pickup',slot:p.slot,x:d.x,y:d.y,item:d.kind})
   if(d.kind==='生命')p.hp=Math.min(p.mage?90:120,p.hp+25)
   else if(d.kind==='护盾')p.shield=Math.min(p.mage?40:30,p.shield+20)
   else p.buffs[d.kind]=d.kind==='加速'?150:d.kind==='狂暴'?180:450
@@ -43,6 +45,7 @@ module.exports=function monsters(s,hurt,clear){
   s.mobs=s.mobs.filter(m=>{
    if(m.dead){
     if(m.dead===20){
+     s.visuals.push({kind:'burst',x:m.x,y:m.y,type:m.type,boss:m.boss})
      const pool=['生命','护盾','加速','狂暴','多重','范围','吸血','元素','穿透']
      if(m.type===2||Math.random()<.8)s.drops.push({x:m.x,y:m.y,kind:m.boss?'王冠':pool[Math.floor(Math.random()*pool.length)],life:600})
      if(m.type===2)for(const dx of [-42,42])children.push(slime(world.blocked(m.x+dx,m.y,18)?m.x:m.x+dx,m.y,0))
@@ -52,6 +55,15 @@ module.exports=function monsters(s,hurt,clear){
    for(const k of ['hit','slow','cd','focus'])if(m[k])m[k]--
    const alive=s.frame.filter(p=>!p.dead)
    const p=m.focus&&!s.frame[m.aggro].dead?s.frame[m.aggro]:alive.sort((a,b)=>dist(a,m)-dist(b,m))[0]
+   if(m.frozen){m.push=null;m.frozen--;return true}
+   if(m.push){
+    const k=m.push,r=m.type===2?27:16
+    const x=m.x+k.dx,y=m.y+k.dy
+    if(!world.blocked(x,m.y,r)&&!props.solid(s.props,x,m.y,r))m.x=x
+    if(!world.blocked(m.x,y,r)&&!props.solid(s.props,m.x,y,r))m.y=y
+    k.dx*=.8;k.dy*=.8
+    if(!--k.left)m.push=null
+   }
    if(!p)return true
    const d=dist(m,p),big=m.type===2
    const damage=[9,16,m.boss?32:23][m.type]+stage*3
