@@ -59,6 +59,10 @@ ssh -p 443 -R0:127.0.0.1:8793 free.pinggy.io
 
 ### B1. Render（有免费 Web Service）
 
+最快方式：打开一键部署链接 <https://render.com/deploy?repo=https://github.com/xiaozhu2412/dungeon-duel>，登录 Render（可用 GitHub 登录）并确认 Blueprint 即可。`render.yaml` 已包含运行时、构建命令、启动命令和免费实例配置。
+
+手动方式：
+
 1. 把项目推到 GitHub（见下方"上传到 GitHub"）。
 2. 登录 <https://render.com> → **New +** → **Web Service** → 连接这个仓库。
 3. 填写：
